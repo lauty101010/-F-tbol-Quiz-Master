@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚽ Pro Trivia de Fútbol ⚽</title>
+<style>
+    :root {
+        --primary-color: #008000;
+        --secondary-color: #ffffff;
+        --dark-bg: rgba(0, 0, 0, 0.7);
+        --correct-color: #28a745;
+        --incorrect-color: #dc3545;
+    }
+    body, html {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: var(--secondary-color);
+        overflow: hidden;
+    }
+    .screen {
+        display: none;
+        height: 100vh;
+        width: 100vw;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 20px;
+        box-sizing: border-box;
+        background-size: cover;
+        background-position: center;
+        position: relative;
+    }
+    .screen::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1;
+    }
+    .content {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: var(--dark-bg);
+        padding: 40px;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    h1, h2 {
+        text-shadow: 2px 2px 4px #000000;
+    }
+    input {
+        padding: 12px;
+        font-size: 16px;
+        margin: 8px 0;
+        border-radius: 8px;
+        border: 2px solid var(--secondary-color);
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--secondary-color);
+        width: 250px;
+    }
+    input::placeholder { color: #ccc; }
+    button {
+        padding: 12px 25px;
+        font-size: 18px;
+        margin: 15px 5px;
+        cursor: pointer;
+        border-radius: 8px;
+        border: none;
+        background-color: var(--primary-color);
+        color: var(--secondary-color);
+        font-weight: bold;
+        transition: transform 0.2s, background-color 0.2s;
+    }
+    button:hover {
+        transform: scale(1.05);
+        background-color: #006400;
+    }
+    .link {
+        color: #aaeaff;
+        cursor: pointer;
+        text-decoration: underline;
+        margin-top: 15px;
+    }
+    .error-message {
+        color: #ffcccc;
+        min-height: 20px;
+        font-weight: bold;
+    }
+    #loginScreen, #registerScreen {
+        background-image: url('https://images.pexels.com/photos/270085/pexels-photo-270085.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1');
+    }
+    #lobby {
+        background-image: url('https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1');
+    }
+    #quiz {
+        transition: background-image 0.5s ease-in-out;
+    }
+    #resultScreen {
+         background-image: url('https://images.pexels.com/photos/3992870/pexels-photo-3992870.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1');
+    }
+    .score-display {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        font-size: 18px;
+        background: var(--dark-bg);
+        padding: 10px 15px;
+        border-radius: 8px;
+        z-index: 3;
+    }
+    .question-box {
+        width: 90%;
+        max-width: 600px;
+    }
+    #options {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 20px;
+    }
+    .option {
+        background: #eee;
+        color: black;
+        width: 100%;
+    }
+    .option.correct { background-color: var(--correct-color); color: white; }
+    .option.incorrect { background-color: var(--incorrect-color); color: white; }
+
+    #timer {
+        font-size: 24px;
+        font-weight: bold;
+        margin-bottom: 20px;
+    }
+    #progress {
+        margin-top: 10px;
+        font-size: 18px;
+    }
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="screen">
+    <div class="content">
+        <h1>Pro Trivia de Fútbol</h1>
+        <h2>Iniciar Sesión</h2>
+        <input type="text" id="loginUsername" placeholder="Usuario">
+        <input type="password" id="loginPassword" placeholder="Contraseña">
+        <div id="loginError" class="error-message"></div>
+        <button id="loginBtn">Entrar</button>
+        <div class="link" id="goToRegister">¿No tienes cuenta? Regístrate</div>
+    </div>
+</div>
+
+<div id="registerScreen" class="screen">
+    <div class="content">
+        <h1>Crear Cuenta</h1>
+        <input type="text" id="registerUsername" placeholder="Elige un usuario">
+        <input type="password" id="registerPassword" placeholder="Crea una contraseña">
+        <div id="registerError" class="error-message"></div>
+        <button id="registerBtn">Registrar</button>
+        <div class="link" id="goToLogin">¿Ya tienes cuenta? Inicia sesión</div>
+    </div>
+</div>
+
+<div id="lobby" class="screen">
+    <div class="score-display">
+        <div id="playerInfo"></div>
+        <div id="globalScore"></div>
+    </div>
+    <div class="content">
+        <h1 id="welcomeMessage"></h1>
+        <p>¿Listo para el desafío? ¡Demuestra cuánto sabes!</p>
+        <button id="startBtn">Iniciar Quiz (10 Preguntas)</button>
+        <button id="logoutBtn">Cerrar Sesión</button>
+    </div>
+</div>
+
+<div id="quiz" class="screen">
+    <div class="content question-box">
+        <div id="timer">Tiempo: <span id="time">15</span></div>
+        <h2 id="question"></h2>
+        <div id="options"></div>
+        <div id="progress"></div>
+    </div>
+</div>
+
+<div id="resultScreen" class="screen">
+    <div class="content">
+        <h2>¡Ronda Terminada!</h2>
+        <div id="roundScore" style="font-size: 22px; margin: 15px 0;"></div>
+        <div id="newTotalScore" style="font-size: 18px;"></div>
+        <button id="backToLobbyBtn">Volver al Lobby</button>
+    </div>
+</div>
+
+<script>
+// --- ELEMENTOS DEL DOM ---
+const screens = {
+    login: document.getElementById('loginScreen'),
+    register: document.getElementById('registerScreen'),
+    lobby: document.getElementById('lobby'),
+    quiz: document.getElementById('quiz'),
+    results: document.getElementById('resultScreen')
+};
+
+// --- BASE DE DATOS DE PREGUNTAS ---
+const questions = [
+    // Mundial
+    { q: "¿Qué país ganó el primer Mundial de la historia en 1930?", options: ["Argentina", "Brasil", "Uruguay", "Italia"], answer: 2, category: "Mundial", image: "https://images.unsplash.com/photo-1589487391732-721422a430de?q=80&w=1932" },
+    { q: "¿Quién marcó el famoso gol 'La Mano de Dios' en el Mundial de 1986?", options: ["Pelé", "Diego Maradona", "Zinedine Zidane", "Lothar Matthäus"], answer: 1, category: "Mundial", image: "https://images.unsplash.com/photo-1542035542-835c61483506?q=80&w=2070" },
+    { q: "¿En qué Mundial debutó Lionel Messi?", options: ["2006 (Alemania)", "2010 (Sudáfrica)", "2014 (Brasil)", "2002 (Corea-Japón)"], answer: 0, category: "Mundial", image: "https://images.unsplash.com/photo-1628155930542-3c7a64e2c833?q=80&w=1974" },
+    { q: "¿Qué selección ganó el Mundial de 2010 con un gol de Andrés Iniesta en la final?", options: ["Países Bajos", "Alemania", "Argentina", "España"], answer: 3, category: "Mundial", image: "https://images.unsplash.com/photo-1552072805-2a9039d00e57?q=80&w=1974" },
+    { q: "Miroslav Klose es el máximo goleador de los Mundiales. ¿Para qué país jugaba?", options: ["Polonia", "Alemania", "Austria", "República Checa"], answer: 1, category: "Mundial", image: "https://images.unsplash.com/photo-1565506737357-af89222de853?q=80&w=2070" },
+    { q: "¿Cuál de estos países nunca ha ganado un Mundial de fútbol?", options: ["Inglaterra", "Francia", "Países Bajos", "España"], answer: 2, category: "Mundial", image: "https://images.unsplash.com/photo-1518023100864-335b5d18654a?q=80&w=2070" },
+    { q: "¿Quién fue el anfitrión del Mundial 2002, el primero en Asia?", options: ["China", "Japón y Corea del Sur", "Qatar", "Singapur"], answer: 1, category: "Mundial", image: "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?q=80&w=1958" },
+    { q: "¿Cuál fue el resultado de la final del Mundial 2014 entre Alemania y Argentina?", options: ["1-0", "2-1", "0-0 (Penales)", "3-2"], answer: 0, category: "Mundial", image: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?q=80&w=2070" },
+    { q: "¿Qué jugador fue expulsado en la final del Mundial 2006 por un cabezazo?", options: ["Marco Materazzi", "Thierry Henry", "Zinedine Zidane", "Fabio Cannavaro"], answer: 2, category: "Mundial", image: "https://images.unsplash.com/photo-1594495894542-a08080a1c363?q=80&w=2070" },
+    { q: "Además de Argentina en 2022, ¿qué otra selección sudamericana ganó el Mundial tres veces?", options: ["Uruguay", "Chile", "Colombia", "Brasil"], answer: 3, category: "Mundial", image: "https://images.unsplash.com/photo-1553779815-6de3c6f059bd?q=80&w=2070" },
+    // Champions League
+    { q: "¿Qué club tiene el récord de más títulos de la UEFA Champions League?", options: ["AC Milan", "FC Barcelona", "Liverpool FC", "Real Madrid"], answer: 3, category: "Champions", image: "https://images.unsplash.com/photo-1598880653833-2416b546a161?q=80&w=2070" },
+    { q: "¿En qué ciudad se conoce la final de la Champions de 2005 como el 'Milagro de Estambul'?", options: ["Roma", "Atenas", "Estambul", "Moscú"], answer: 2, category: "Champions", image: "https://images.unsplash.com/photo-1521412644187-c49fa049e84d?q=80&w=1950" },
+    { q: "¿Quién es el máximo goleador en la historia de la Champions League?", options: ["Lionel Messi", "Cristiano Ronaldo", "Robert Lewandowski", "Raúl González"], answer: 1, category: "Champions", image: "https://images.unsplash.com/photo-1628155930542-3c7a64e2c833?q=80&w=1974" },
+    { q: "¿Qué equipo ganó la Champions League de forma invicta en la temporada 2019-2020?", options: ["Liverpool", "Real Madrid", "Bayern Múnich", "PSG"], answer: 2, category: "Champions", image: "https://images.unsplash.com/photo-1591438997233-0a2c9a17c6c4?q=80&w=1974" },
+    { q: "¿Qué entrenador ha ganado la Champions League con tres equipos diferentes?", options: ["Pep Guardiola", "José Mourinho", "Carlo Ancelotti", "Zinedine Zidane"], answer: 2, category: "Champions", image: "https://images.unsplash.com/photo-1606913219013-0937a015383a?q=80&w=1932" },
+    { q: "¿Cuál de estos equipos nunca ha ganado la Champions League?", options: ["Borussia Dortmund", "Chelsea", "Atlético de Madrid", "Inter de Milán"], answer: 2, category: "Champions", image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=1935" },
+    { q: "¿Qué jugador marcó el gol de la victoria para el Real Madrid en la final de la Champions 2022?", options: ["Karim Benzema", "Vinícius Jr.", "Luka Modrić", "Rodrygo"], answer: 1, category: "Champions", image: "https://images.unsplash.com/photo-1544498302-a633518c016e?q=80&w=2070" },
+    { q: "El 'Himno de la Champions' está basado en una pieza de qué compositor clásico?", options: ["Mozart", "Beethoven", "Händel", "Bach"], answer: 2, category: "Champions", image: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=2070" },
+    { q: "¿Qué equipo inglés ganó su primera Champions League en 2012?", options: ["Manchester City", "Tottenham Hotspur", "Arsenal", "Chelsea"], answer: 3, category: "Champions", image: "https://images.unsplash.com/photo-1607962837359-5e7e89f86776?q=80&w=1943" },
+    { q: "La final de la Champions League 2023 se jugó en Estambul. ¿Qué equipo la ganó?", options: ["Inter de Milán", "Real Madrid", "Manchester City", "Bayern Munich"], answer: 2, category: "Champions", image: "https://images.unsplash.com/photo-1598880653833-2416b546a161?q=80&w=2070" },
+    // Copa Libertadores
+    { q: "¿Qué club es conocido como el 'Rey de Copas' por sus 7 títulos de Copa Libertadores?", options: ["Boca Juniors", "Independiente", "Peñarol", "River Plate"], answer: 1, category: "Libertadores", image: "https://images.unsplash.com/photo-1632454849038-a4a35532501d?q=80&w=2070" },
+    { q: "La final de la Copa Libertadores 2018 entre River y Boca se jugó en qué ciudad europea?", options: ["Barcelona", "Lisboa", "Madrid", "Roma"], answer: 2, category: "Libertadores", image: "https://images.unsplash.com/photo-1531572753322-ad063cecc140?q=80&w=2076" },
+    { q: "¿Qué equipo brasileño ganó la Libertadores 2019 con una remontada épica en los últimos minutos?", options: ["Grêmio", "Palmeiras", "Flamengo", "Santos"], answer: 2, category: "Libertadores", image: "https://images.unsplash.com/photo-1563242721-2920f269a91c?q=80&w=1964" },
+    { q: "¿Cuál es el máximo goleador histórico de la Copa Libertadores?", options: ["Alberto Spencer", "Fernando Morena", "Pedro Rocha", "Daniel Onega"], answer: 0, category: "Libertadores", image: "https://images.unsplash.com/photo-1627922754945-885b1574892c?q=80&w=1932" },
+    { q: "¿Qué equipo, dirigido por Carlos Bianchi, ganó la Libertadores 2000, 2001 y 2003?", options: ["Vélez Sarsfield", "Boca Juniors", "River Plate", "San Lorenzo"], answer: 1, category: "Libertadores", image: "https://images.unsplash.com/photo-1599586120352-0b8a6e87a6aa?q=80&w=1974" },
+    { q: "¿Qué club colombiano ganó su primera Libertadores en 1989 con René Higuita como figura?", options: ["América de Cali", "Deportivo Cali", "Millonarios", "Atlético Nacional"], answer: 3, category: "Libertadores", image: "https://images.unsplash.com/photo-1599586120352-0b8a6e87a6aa?q=80&w=1974" },
+    { q: "La 'final del siglo' se refiere a la final de la Libertadores 2018. ¿Qué equipos la jugaron?", options: ["Boca - River", "Flamengo - Palmeiras", "Nacional - Peñarol", "Gremio - Internacional"], answer: 0, category: "Libertadores", image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=1935" },
+    { q: "¿Qué equipo uruguayo ha ganado más veces la Copa Libertadores?", options: ["Nacional", "Peñarol", "Defensor Sporting", "Danubio"], answer: 1, category: "Libertadores", image: "https://images.unsplash.com/photo-1589487391732-721422a430de?q=80&w=1932" },
+    { q: "En 2021, ¿qué dos equipos brasileños jugaron la final de la Libertadores en Montevideo?", options: ["Flamengo y Grêmio", "Palmeiras y Santos", "Palmeiras y Flamengo", "Corinthians y São Paulo"], answer: 2, category: "Libertadores", image: "https://images.unsplash.com/photo-1553779815-6de3c6f059bd?q=80&w=2070" },
+    { q: "El trofeo de la Copa Libertadores tiene placas con los nombres de los campeones. ¿Dónde se encuentra la placa de Estudiantes de La Plata?", options: ["En la base", "No tiene placa", "En el cuerpo principal", "En el asa"], answer: 0, category: "Libertadores", image: "https://images.unsplash.com/photo-1594495894542-a08080a1c363?q=80&w=2070" },
+    // Premier League
+    { q: "¿Qué equipo ganó la primera edición de la Premier League en la temporada 1992-93?", options: ["Arsenal", "Liverpool", "Manchester United", "Blackburn Rovers"], answer: 2, category: "Premier", image: "https://images.unsplash.com/photo-1522851735022-155b41092a10?q=80&w=1932" },
+    { q: "El Arsenal de la temporada 2003-04 es famoso por ganar la Premier League de forma...", options: ["Con más goles", "Invicta", "Con menos puntos", "Solo con jugadores ingleses"], answer: 1, category: "Premier", image: "https://images.unsplash.com/photo-1607962837359-5e7e89f86776?q=80&w=1943" },
+    { q: "¿Quién es el máximo goleador histórico de la Premier League?", options: ["Wayne Rooney", "Thierry Henry", "Alan Shearer", "Harry Kane"], answer: 2, category: "Premier", image: "https://images.unsplash.com/photo-1518779574243-b278a506c1a2?q=80&w=2070" },
+    { q: "¿Qué equipo ganó la Premier League en 2016 en una de las mayores sorpresas de la historia del deporte?", options: ["Tottenham Hotspur", "Everton", "Leicester City", "Southampton"], answer: 2, category: "Premier", image: "https://images.unsplash.com/photo-1522851735022-155b41092a10?q=80&w=1932" },
+    { q: "¿Qué entrenador es famoso por haber dirigido al Manchester United durante más de 25 años?", options: ["Arsène Wenger", "Sir Alex Ferguson", "José Mourinho", "Jürgen Klopp"], answer: 1, category: "Premier", image: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?q=80&w=2070" },
+    { q: "¿Cuál de estos equipos nunca ha ganado la Premier League?", options: ["Manchester City", "Liverpool", "Blackburn Rovers", "Tottenham Hotspur"], answer: 3, category: "Premier", image: "https://images.unsplash.com/photo-1607962837359-5e7e89f86776?q=80&w=1943" },
+    { q: "En la temporada 2022-23, Erling Haaland rompió el récord de goles en una sola temporada de Premier. ¿Para qué equipo juega?", options: ["Manchester United", "Liverpool", "Arsenal", "Manchester City"], answer: 3, category: "Premier", image: "https://images.unsplash.com/photo-1518779574243-b278a506c1a2?q=80&w=2070" },
+    { q: "El Liverpool ganó su primer título de Premier League en la temporada...", options: ["2017-18", "2018-19", "2019-20", "2020-21"], answer: 2, category: "Premier", image: "https://images.unsplash.com/photo-1607962837359-5e7e89f86776?q=80&w=1943" },
+    { q: "El 'Boxing Day' es una tradicional jornada de la Premier League que se juega el...", options: ["1 de enero", "24 de diciembre", "26 de diciembre", "31 de octubre"], answer: 2, category: "Premier", image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=1935" },
+    { q: "¿Cuántos equipos descienden de la Premier League cada temporada?", options: ["2", "3", "4", "1"], answer: 1, category: "Premier", image: "https://images.unsplash.com/photo-1522851735022-155b41092a10?q=80&w=1932" },
+    // Liga Española
+    { q: "¿Qué dos equipos disputan 'El Clásico' en la Liga Española?", options: ["Atlético - Real Madrid", "Barcelona - Real Madrid", "Sevilla - Betis", "Athletic - Real Sociedad"], answer: 1, category: "LigaEsp", image: "https://images.unsplash.com/photo-1606913219013-0937a015383a?q=80&w=1932" },
+    { q: "¿Quién es el máximo goleador histórico de La Liga?", options: ["Cristiano Ronaldo", "Telmo Zarra", "Lionel Messi", "Hugo Sánchez"], answer: 2, category: "LigaEsp", image: "https://images.unsplash.com/photo-1531572753322-ad063cecc140?q=80&w=2076" },
+    { q: "¿Qué equipo, aparte del Real Madrid y Barcelona, ganó La Liga en 2014 y 2021?", options: ["Valencia CF", "Sevilla FC", "Atlético de Madrid", "Villarreal CF"], answer: 2, category: "LigaEsp", image: "https://images.unsplash.com/photo-1552072805-2a9039d00e57?q=80&w=1974" },
+    { q: "El apodo 'Los Galácticos' se asoció a una era de qué club?", options: ["FC Barcelona", "Valencia CF", "Deportivo La Coruña", "Real Madrid"], answer: 3, category: "LigaEsp", image: "https://images.unsplash.com/photo-1544498302-a633518c016e?q=80&w=2070" },
+    { q: "¿Qué equipo de La Liga es famoso por su política de fichar solo jugadores de origen vasco?", options: ["Real Sociedad", "Athletic Club de Bilbao", "Osasuna", "Alavés"], answer: 1, category: "LigaEsp", image: "https://images.unsplash.com/photo-1606913219013-0937a015383a?q=80&w=1932" },
+    { q: "El 'Dream Team' de los años 90 fue un famoso equipo del FC Barcelona dirigido por...", options: ["Louis van Gaal", "Johan Cruyff", "Bobby Robson", "Frank Rijkaard"], answer: 1, category: "LigaEsp", image: "https://images.unsplash.com/photo-1553779815-6de3c6f059bd?q=80&w=2070" },
+    { q: "¿Cuántos equipos participan actualmente en la primera división de La Liga?", options: ["18", "20", "22", "16"], answer: 1, category: "LigaEsp", image: "https://images.unsplash.com/photo-1518023100864-335b5d18654a?q=80&w=2070" },
+    { q: "¿Qué trofeo se le otorga al máximo goleador de cada temporada de La Liga?", options: ["Bota de Oro", "Balón de Oro", "Pichichi", "Zamora"], answer: 2, category: "LigaEsp", image: "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?q=80&w=1958" },
+    { q: "En la temporada 2011-12, el Real Madrid de Mourinho estableció un récord de puntos. ¿Cuántos consiguió?", options: ["98", "99", "100", "102"], answer: 2, category: "LigaEsp", image: "https://images.unsplash.com/photo-1544498302-a633518c016e?q=80&w=2070" },
+    { q: "El estadio del Valencia CF se llama...", options: ["Mestalla", "Sánchez-Pizjuán", "Benito Villamarín", "San Mamés"], answer: 0, category: "LigaEsp", image: "https://images.unsplash.com/photo-1606913219013-0937a015383a?q=80&w=1932" },
+    // Selección Argentina
+    { q: "¿En qué año ganó Argentina su primer Mundial?", options: ["1978", "1986", "1990", "1974"], answer: 0, category: "SelArg", image: "https://images.unsplash.com/photo-1632454849038-a4a35532501d?q=80&w=2070" },
+    { q: "¿Quién es el máximo goleador histórico de la Selección Argentina?", options: ["Gabriel Batistuta", "Diego Maradona", "Lionel Messi", "Sergio Agüero"], answer: 2, category: "SelArg", image: "https://images.unsplash.com/photo-1628155930542-3c7a64e2c833?q=80&w=1974" },
+    { q: "¿Contra qué equipo jugó Argentina la final del Mundial de Qatar 2022?", options: ["Croacia", "Países Bajos", "Brasil", "Francia"], answer: 3, category: "SelArg", image: "https://images.unsplash.com/photo-1599586120352-0b8a6e87a6aa?q=80&w=1974" },
+    { q: "¿Quién era el director técnico de la Selección Argentina campeona en México 1986?", options: ["César Luis Menotti", "Carlos Bilardo", "Alfio Basile", "Marcelo Bielsa"], answer: 1, category: "SelArg", image: "https://images.unsplash.com/photo-1542035542-835c61483506?q=80&w=2070" },
+    { q: "La Copa América 2021, ganada por Argentina, se jugó en qué país?", options: ["Argentina", "Colombia", "Brasil", "Chile"], answer: 2, category: "SelArg", image: "https://images.unsplash.com/photo-1563242721-2920f269a91c?q=80&w=1964" },
+    { q: "¿Qué apodo recibe la Selección Argentina de fútbol?", options: ["La Canarinha", "La Roja", "La Albiceleste", "Los Charrúas"], answer: 2, category: "SelArg", image: "https://images.unsplash.com/photo-1627922754945-885b1574892c?q=80&w=1932" },
+    { q: "El estadio principal de la Selección Argentina es el Monumental. ¿A qué club pertenece?", options: ["Boca Juniors", "Independiente", "Racing Club", "River Plate"], answer: 3, category: "SelArg", image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=1935" },
+    { q: "¿Quién marcó el gol de la victoria en la final de la Copa América 2021 contra Brasil?", options: ["Lionel Messi", "Lautaro Martínez", "Ángel Di María", "Rodrigo De Paul"], answer: 2, category: "SelArg", image: "https://images.unsplash.com/photo-1553779815-6de3c6f059bd?q=80&w=2070" },
+    { q: "¿Cuál de estos jugadores nunca ganó un Mundial con Argentina?", options: ["Daniel Passarella", "Jorge Burruchaga", "Javier Mascherano", "Nery Pumpido"], answer: 2, category: "SelArg", image: "https://images.unsplash.com/photo-1542035542-835c61483506?q=80&w=2070" },
+    { q: "El 'Dibu' Martínez fue clave en el Mundial 2022. ¿En qué posición juega?", options: ["Defensor", "Mediocampista", "Delantero", "Arquero"], answer: 3, category: "SelArg", image: "https://images.unsplash.com/photo-1632454849038-a4a35532501d?q=80&w=2070" },
+    // Liga Argentina
+    { q: "¿Cuáles son los dos equipos que disputan el 'Superclásico' del fútbol argentino?", options: ["Racing - Independiente", "River Plate - Boca Juniors", "San Lorenzo - Huracán", "Newell's - Rosario Central"], answer: 1, category: "LigaArg", image: "https://images.unsplash.com/photo-1599586120352-0b8a6e87a6aa?q=80&w=1974" },
+    { q: "¿Qué equipo es conocido como 'El Ciclón'?", options: ["Huracán", "Vélez Sarsfield", "Estudiantes LP", "San Lorenzo de Almagro"], answer: 3, category: "LigaArg", image: "https://images.unsplash.com/photo-1594495894542-a08080a1c363?q=80&w=2070" },
+    { q: "¿Cuál de los 'cinco grandes' del fútbol argentino tiene su estadio en Avellaneda junto a su clásico rival?", options: ["San Lorenzo", "River Plate", "Racing Club", "Boca Juniors"], answer: 2, category: "LigaArg", image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=1935" },
+    { q: "Diego Milito es un gran ídolo de Racing. ¿En qué club europeo ganó la Champions League?", options: ["AC Milan", "Real Madrid", "Inter de Milán", "FC Barcelona"], answer: 2, category: "LigaArg", image: "https://images.unsplash.com/photo-1599586120352-0b8a6e87a6aa?q=80&w=1974" },
+    { q: "El estadio de Boca Juniors es mundialmente conocido como...", options: ["El Monumental", "El Cilindro", "La Bombonera", "El Palacio"], answer: 2, category: "LigaArg", image: "https://images.unsplash.com/photo-1599586120352-0b8a6e87a6aa?q=80&w=1974" },
+    { q: "¿Qué entrenador, apodado 'El Muñeco', lideró uno de los ciclos más exitosos en la historia de River Plate?", options: ["Ramón Díaz", "Ángel Labruna", "Marcelo Gallardo", "Héctor Veira"], answer: 2, category: "LigaArg", image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=1935" },
+    { q: "Juan Román Riquelme es un ídolo máximo de Boca Juniors. ¿En qué club europeo se destacó?", options: ["Real Madrid", "Villarreal CF", "FC Barcelona", "Valencia CF"], answer: 1, category: "LigaArg", image: "https://images.unsplash.com/photo-1594495894542-a08080a1c363?q=80&w=2070" },
+    { q: "Independiente es famoso por su apodo 'Rey de Copas', principalmente por sus títulos de...", options: ["Liga Argentina", "Copa Sudamericana", "Copa Libertadores", "Copa Intercontinental"], answer: 2, category: "LigaArg", image: "https://images.unsplash.com/photo-1599586120352-0b8a6e87a6aa?q=80&w=1974" },
+    { q: "¿Qué equipo de La Plata es conocido como 'El Pincha'?", options: ["Gimnasia y Esgrima", "Villa San Carlos", "Estudiantes", "Defensa y Justicia"], answer: 2, category: "LigaArg", image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=1935" },
+    { q: "El clásico de Rosario es disputado por Newell's Old Boys y...", options: ["Rosario Central", "Central Córdoba", "Tiro Federal", "Argentino de Rosario"], answer: 0, category: "LigaArg", image: "https://images.unsplash.com/photo-1594495894542-a08080a1c363?q=80&w=2070" },
+    // Mix adicional
+    { q: "¿Qué jugador es conocido como 'La Pulga'?", options: ["Cristiano Ronaldo", "Neymar Jr.", "Lionel Messi", "Kylian Mbappé"], answer: 2, category: "Mundial", image: "https://images.unsplash.com/photo-1628155930542-3c7a64e2c833?q=80&w=1974" },
+    { q: "La regla del 'Gol de visitante' fue eliminada recientemente en competiciones de la UEFA. ¿Qué significaba?", options: ["Los goles fuera valían el doble", "Daba ventaja al visitante en caso de empate", "Solo contaba para la prórroga", "El visitante ganaba si marcaba"], answer: 1, category: "Champions", image: "https://images.unsplash.com/photo-1521412644187-c49fa049e84d?q=80&w=1950" },
+    { q: "El 'Tiki-taka' es un estilo de juego popularizado por qué equipo y selección?", options: ["Italia y Juventus", "Alemania y Bayern", "Brasil y Santos", "España y Barcelona"], answer: 3, category: "LigaEsp", image: "https://images.unsplash.com/photo-1552072805-2a9039d00e57?q=80&w=1974" },
+    { q: "¿Quién ganó el Balón de Oro en 2023?", options: ["Erling Haaland", "Kylian Mbappé", "Kevin De Bruyne", "Lionel Messi"], answer: 3, category: "SelArg", image: "https://images.unsplash.com/photo-1628155930542-3c7a64e2c833?q=80&w=1974" },
+    { q: "¿En qué país se inventó el fútbol moderno?", options: ["Brasil", "Inglaterra", "Italia", "Uruguay"], answer: 1, category: "Premier", image: "https://images.unsplash.com/photo-1518779574243-b278a506c1a2?q=80&w=2070" },
+    { q: "El 'Catenaccio' es un sistema de juego históricamente asociado con el fútbol de qué país?", options: ["España", "Brasil", "Países Bajos", "Italia"], answer: 3, category: "Mundial", image: "https://images.unsplash.com/photo-1594495894542-a08080a1c363?q=80&w=2070" },
+    { q: "¿Qué jugador brasileño es conocido como 'O Fenômeno'?", options: ["Ronaldinho", "Neymar Jr.", "Ronaldo Nazário", "Pelé"], answer: 2, category: "Mundial", image: "https://images.unsplash.com/photo-1553779815-6de3c6f059bd?q=80&w=2070" },
+    { q: "¿Cuántos jugadores componen un equipo de fútbol en el campo al inicio del partido?", options: ["10", "11", "12", "9"], answer: 1, category: "Mundial", image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=1935" },
+    { q: "El 'Ajax de los 70' fue revolucionario por su concepto de...", options: ["Fútbol Total", "Catenaccio", "Tiki-taka", "Juego directo"], answer: 0, category: "Champions", image: "https://images.unsplash.com/photo-1598880653833-2416b546a161?q=80&w=2070" },
+    { q: "La final de la Copa Sudamericana 2022, ganada por Independiente del Valle, se jugó en qué ciudad?", options: ["Montevideo", "Asunción", "Córdoba", "Santiago"], answer: 2, category: "Libertadores", image: "https://images.unsplash.com/photo-1627922754945-885b1574892c?q=80&w=1932" },
+    { q: "El Manchester City, campeón de la Premier 2022-23, es dirigido por...", options: ["Jürgen Klopp", "Mikel Arteta", "Erik ten Hag", "Pep Guardiola"], answer: 3, category: "Premier", image: "https://images.unsplash.com/photo-1518779574243-b278a506c1a2?q=80&w=2070" },
+    { q: "Jude Bellingham, una de las figuras mundiales, fue fichado en 2023 por qué club?", options: ["FC Barcelona", "Real Madrid", "Manchester City", "Liverpool FC"], answer: 1, category: "LigaEsp", image: "https://images.unsplash.com/photo-1544498302-a633518c016e?q=80&w=2070" },
+    { q: "La 'Finalissima' 2022 enfrentó a los campeones de la Copa América y la Eurocopa. ¿Quién ganó?", options: ["Italia", "Inglaterra", "Argentina", "Portugal"], answer: 2, category: "SelArg", image: "https://images.unsplash.com/photo-1627922754945-885b1574892c?q=80&w=1932" },
+    { q: "Martín Palermo es famoso por marcar un gol de cabeza desde casi 40 metros. ¿En qué club jugaba?", options: ["Estudiantes LP", "River Plate", "Boca Juniors", "Vélez Sarsfield"], answer: 2, category: "LigaArg", image: "https://images.unsplash.com/photo-1599586120352-0b8a6e87a6aa?q=80&w=1974" },
+    { q: "¿Qué selección nacional ganó la primera Eurocopa de la historia en 1960?", options: ["España", "Yugoslavia", "Unión Soviética", "Francia"], answer: 2, category: "Mundial", image: "https://images.unsplash.com/photo-1594495894542-a08080a1c363?q=80&w=2070" },
+    { q: "Paolo Maldini es una leyenda del fútbol que jugó toda su carrera en qué club?", options: ["Juventus", "Inter de Milán", "AS Roma", "AC Milan"], answer: 3, category: "Champions", image: "https://images.unsplash.com/photo-1521412644187-c49fa049e84d?q=80&w=1950" },
+    { q: "LDU de Quito es el único equipo de qué país en ganar la Copa Libertadores?", options: ["Perú", "Ecuador", "Colombia", "Venezuela"], answer: 1, category: "Libertadores", image: "https://images.unsplash.com/photo-1632454849038-a4a35532501d?q=80&w=2070" },
+    { q: "El derbi del norte de Londres lo disputan Arsenal y...", options: ["Chelsea", "West Ham", "Tottenham Hotspur", "Fulham"], answer: 2, category: "Premier", image: "https://images.unsplash.com/photo-1607962837359-5e7e89f86776?q=80&w=1943" },
+    { q: "El 'Trofeo Zamora' se otorga en La Liga al...", options: ["Mejor jugador", "Máximo goleador", "Arquero menos goleado", "Mejor entrenador"], answer: 2, category: "LigaEsp", image: "https://images.unsplash.com/photo-1552072805-2a9039d00e57?q=80&w=1974" },
+    { q: "El gol de Sergio Agüero en el último minuto para ganar la Premier 2011-12 fue contra qué equipo?", options: ["Manchester United", "Queens Park Rangers", "Chelsea", "Liverpool"], answer: 1, category: "Premier", image: "https://images.unsplash.com/photo-1518779574243-b278a506c1a2?q=80&w=2070" },
+];
+
+// --- ESTADO DEL JUEGO Y USUARIOS ---
+let users = JSON.parse(localStorage.getItem('triviaUsers')) || {};
+let currentUser = null;
+let currentQuestionIndex = 0;
+let roundScore = 0;
+let gameQuestions = [];
+let timer;
+let timeLeft = 15;
+
+// --- FUNCIONES DE NAVEGACIÓN ---
+function showScreen(screenName) {
+    Object.values(screens).forEach(screen => screen.style.display = 'none');
+    screens[screenName].style.display = 'flex';
+}
+
+// --- LÓGICA DE USUARIOS ---
+function saveUsers() {
+    localStorage.setItem('triviaUsers', JSON.stringify(users));
+}
+
+function updateScores() {
+    if (!currentUser) return;
+    const playerInfoDiv = document.getElementById('playerInfo');
+    const globalScoreDiv = document.getElementById('globalScore');
+    
+    playerInfoDiv.textContent = `Tu Score: ${users[currentUser].score}`;
+    
+    let totalScore = Object.values(users).reduce((sum, user) => sum + user.score, 0);
+    globalScoreDiv.textContent = `Score Global: ${totalScore}`;
+}
+
+function login(username, password) {
+    const user = users[username];
+    if (user && user.password === password) {
+        currentUser = username;
+        document.getElementById('welcomeMessage').textContent = `¡Bienvenido, ${currentUser}!`;
+        updateScores();
+        showScreen('lobby');
+    } else {
+        document.getElementById('loginError').textContent = 'Usuario o contraseña incorrectos.';
+    }
+}
+
+function register(username, password) {
+    if (username.length < 3) {
+        return 'El usuario debe tener al menos 3 caracteres.';
+    }
+    if (password.length < 4) {
+        return 'La contraseña debe tener al menos 4 caracteres.';
+    }
+    if (users[username]) {
+        return 'El nombre de usuario ya existe.';
+    }
+    users[username] = { password: password, score: 0 };
+    saveUsers();
+    return null; // Sin error
+}
+
+function logout() {
+    currentUser = null;
+    showScreen('login');
+}
+
+// --- LÓGICA DEL QUIZ ---
+function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+function startQuiz() {
+    shuffleArray(questions);
+    gameQuestions = questions.slice(0, 10);
+    currentQuestionIndex = 0;
+    roundScore = 0;
+    showScreen('quiz');
+    displayQuestion();
+}
+
+function displayQuestion() {
+    if (currentQuestionIndex >= gameQuestions.length) {
+        endQuiz();
+        return;
+    }
+
+    clearInterval(timer);
+    timeLeft = 15;
+    
+    const q = gameQuestions[currentQuestionIndex];
+    
+    // Cambiar fondo
+    screens.quiz.style.backgroundImage = `url('${q.image}')`;
+
+    document.getElementById('question').textContent = q.q;
+    document.getElementById('time').textContent = timeLeft;
+    document.getElementById('progress').textContent = `Pregunta ${currentQuestionIndex + 1} de 10`;
+
+    const optionsContainer = document.getElementById('options');
+    optionsContainer.innerHTML = '';
+    q.options.forEach((option, index) => {
+        const button = document.createElement('button');
+        button.textContent = option;
+        button.classList.add('option');
+        button.onclick = () => selectAnswer(index);
+        optionsContainer.appendChild(button);
+    });
+
+    timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById('time').textContent = timeLeft;
+        if (timeLeft <= 0) {
+            clearInterval(timer);
+            selectAnswer(null); // Tiempo agotado, cuenta como incorrecta
+        }
+    }, 1000);
+}
+
+function selectAnswer(selectedIndex) {
+    clearInterval(timer);
+    const q = gameQuestions[currentQuestionIndex];
+    const optionsButtons = document.querySelectorAll('.option');
+    optionsButtons.forEach(btn => btn.disabled = true); // Deshabilitar botones
+
+    if (selectedIndex === q.answer) {
+        roundScore++;
+        if (selectedIndex !== null) optionsButtons[selectedIndex].classList.add('correct');
+    } else {
+        if (selectedIndex !== null) optionsButtons[selectedIndex].classList.add('incorrect');
+        optionsButtons[q.answer].classList.add('correct'); // Mostrar la correcta
+    }
+
+    setTimeout(() => {
+        currentQuestionIndex++;
+        displayQuestion();
+    }, 1800);
+}
+
+function endQuiz() {
+    users[currentUser].score += roundScore;
+    saveUsers();
+
+    document.getElementById('roundScore').textContent = `Acertaste ${roundScore} de 10 preguntas.`;
+    document.getElementById('newTotalScore').textContent = `Tu nuevo puntaje total es: ${users[currentUser].score}`;
+    
+    showScreen('results');
+}
+
+// --- EVENT LISTENERS ---
+// Navegación entre Login y Registro
+document.getElementById('goToRegister').addEventListener('click', () => showScreen('register'));
+document.getElementById('goToLogin').addEventListener('click', () => showScreen('login'));
+
+// Botones de acción
+document.getElementById('loginBtn').addEventListener('click', () => {
+    const user = document.getElementById('loginUsername').value.trim();
+    const pass = document.getElementById('loginPassword').value.trim();
+    login(user, pass);
+});
+
+document.getElementById('registerBtn').addEventListener('click', () => {
+    const user = document.getElementById('registerUsername').value.trim();
+    const pass = document.getElementById('registerPassword').value.trim();
+    const error = register(user, pass);
+    if (error) {
+        document.getElementById('registerError').textContent = error;
+    } else {
+        alert('¡Registro exitoso! Ahora inicia sesión.');
+        showScreen('login');
+    }
+});
+
+document.getElementById('startBtn').addEventListener('click', startQuiz);
+document.getElementById('logoutBtn').addEventListener('click', logout);
+document.getElementById('backToLobbyBtn').addEventListener('click', () => {
+    updateScores();
+    showScreen('lobby');
+});
+
+// --- INICIO DE LA APLICACIÓN ---
+showScreen('login');
+
+</script>
+</body>
+</html>
